@@ -13,7 +13,7 @@ OlhAI é uma aplicação **full-stack** que funciona como um assistente visual i
 | Modo | Descrição | Atalho de Voz |
 |------|-----------|--------------|
 | **📷 Ambiente** | Detecta e descreve objetos em tempo real | "modo ambiente" |
-| **🖥️ Computador** | Analisa capturas de tela | "modo computador" |
+| **🖥️ Computador** | Analisa capturas de tela | "modo computador" | ATUALIZAÇÃO EM BREVE !!!!
 | **🎨 Desenho** | Cria desenhos SVG via comando de voz | "modo desenho" |
 
 ---
