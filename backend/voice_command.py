@@ -33,7 +33,6 @@ class OuvidorVozOlhAI:
         if novo_modo not in MODOS_DISPONIVEIS:
             return False
         self.modo_atual = novo_modo
-        print(f"✓ Modo → {novo_modo}")
         if self.callback_modo:
             self.callback_modo(novo_modo)
         return True
@@ -57,7 +56,6 @@ class OuvidorVozOlhAI:
         self._falar(
             f"Emergência ativada. Deseja ligar para a polícia ou para {nome}?"
         )
-        print(f"🚨 Aguardando escolha: polícia ou {nome}")
 
     def _processar_confirmacao_emergencia(self, comando):
         nome = CONTATO_EMERGENCIA["nome"].lower()
@@ -95,7 +93,6 @@ class OuvidorVozOlhAI:
 
     def _processar_comando(self, texto_comando):
         comando = texto_comando.lower().strip()
-        print(f"🎤 Comando: '{comando}'")
 
         if self.estado == ESTADO_AGUARDANDO_CONFIRMACAO_EMERGENCIA:
             self._processar_confirmacao_emergencia(comando)
@@ -153,7 +150,6 @@ class OuvidorVozOlhAI:
     # ─── LOOP ─────────────────────────────────────────────────────────────────
 
     def _ouvir_e_processar(self):
-        print("🎙️ Reconhecimento de voz ativo.")
         self.ouvindo = True
 
         while self.ouvindo:
@@ -166,30 +162,23 @@ class OuvidorVozOlhAI:
 
                 try:
                     texto = self.reconhecedor.recognize_google(audio, language="pt-BR")
-                    print(f"🎤 [RECONHECIDO] '{texto}'")
-                    print(f"   Modo atual: {self.modo_atual}")
                     
                     resultado = self._processar_comando(texto)
-                    print(f"   Resultado do processamento: {resultado}")
                     
                     # Se o comando for do tipo desenho:{comando}, passar para callback
                     if resultado and resultado.startswith("desenho:") and self.callback_comando:
                         comando_desenho = resultado.split(":", 1)[1].strip()
-                        print(f"🎨 [VOZ] Chamando callback com comando: '{comando_desenho}'")
                         self.callback_comando(comando_desenho)
-                    else:
-                        if resultado and resultado.startswith("desenho:") and not self.callback_comando:
-                            print(f"❌ [VOZ] callback_comando não foi inicializado!")
                         
                 except sr.UnknownValueError:
                     pass
                 except sr.RequestError as erro:
-                    print(f"⚠ Erro no reconhecimento: {erro}")
+                    pass
 
             except sr.WaitTimeoutError:
                 pass
             except Exception as erro:
-                print(f"❌ Erro no ouvidor: {erro}")
+                pass
 
     # ─── CONTROLE ─────────────────────────────────────────────────────────────
 
@@ -198,7 +187,6 @@ class OuvidorVozOlhAI:
             return
         thread = threading.Thread(target=self._ouvir_e_processar, daemon=True)
         thread.start()
-        print("✓ Ouvidor iniciado.")
 
     def parar_ouvinte(self):
         self.ouvindo = False

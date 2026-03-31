@@ -11,29 +11,24 @@ export function DrawingCanvas({ instrucoes, titulo, animacao = true, duracao = 3
 
   useEffect(() => {
     if (!instrucoes || !Array.isArray(instrucoes)) {
-      console.log('DrawingCanvas: instruções vazias ou inválidas', instrucoes);
       return;
     }
 
     try {
       setError(null);
-      console.log(`DrawingCanvas: renderizando ${instrucoes.length} formas`);
       renderizarDesenho(instrucoes, animacao, duracao);
     } catch (err) {
       setError(`Erro ao renderizar: ${err.message}`);
-      console.error('Erro DrawingCanvas:', err);
     }
   }, [instrucoes, animacao, duracao]);
 
   const renderizarDesenho = (formas, comAnimacao, tempoTotal) => {
     const svg = svgRef.current;
     if (!svg) {
-      console.error('SVG ref não disponível');
       return;
     }
 
     if (!Array.isArray(formas) || formas.length === 0) {
-      console.warn('Nenhuma forma para renderizar');
       return;
     }
 
@@ -61,11 +56,10 @@ export function DrawingCanvas({ instrucoes, titulo, animacao = true, duracao = 3
           }
         }
       } catch (err) {
-        console.warn(`Erro ao renderizar forma ${indice}:`, err, forma);
+        // Erro silencioso - forma inválida ignorada
       }
     });
 
-    console.log(`Renderizadas ${contadorFormasValidas}/${formas.length} formas`);
     svg.appendChild(grupo);
   };
 
@@ -75,7 +69,6 @@ export function DrawingCanvas({ instrucoes, titulo, animacao = true, duracao = 3
 
     // Validação básica
     if (!forma || !forma.tipo) {
-      console.warn('Forma inválida:', forma);
       return null;
     }
 

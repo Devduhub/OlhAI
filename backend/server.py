@@ -32,22 +32,15 @@ def callback_mudar_modo(novo_modo):
 
 def callback_processar_desenho(comando_desenho):
     """Processa comando de desenho via voz"""
-    print(f"🎨 [CALLBACK] Processando comando: '{comando_desenho}'")
-    
     if not comando_desenho or len(comando_desenho.strip()) < 3:
-        print(f"❌ [CALLBACK] Comando muito curto ou vazio")
         gerenciador_audio.falar_imediatamente("Comando inválido. Tente novamente.")
         return
     
     sucesso, resultado = gerador_desenhos.gerar_desenho(comando_desenho)
     
     if sucesso:
-        print(f"✅ [CALLBACK] Desenho gerado com sucesso!")
-        print(f"   Título: {resultado.get('titulo', 'Sem título')}")
-        print(f"   Formas: {len(resultado.get('instrucoes', []))}")
         gerenciador_audio.falar_imediatamente(f"Desenhando: {resultado.get('titulo', 'desenho')}")
     else:
-        print(f"❌ [CALLBACK] Erro ao gerar: {resultado.get('erro', 'Desconhecido')}")
         gerenciador_audio.falar_imediatamente("Erro ao gerar desenho. Tente novamente.")
 
 ouvidor = OuvidorVozOlhAI(
@@ -76,19 +69,16 @@ def _em_emergencia():
 def _analisar_em_background(objetos, modo):
     # ── Não analisa se estiver em modo desenho ──
     if modo == "desenho":
-        print("🎨 Modo desenho ativo — análise desativada")
         return
     
     # ── Não analisa nem fala durante emergência ──
     if _em_emergencia():
-        print("🚨 Emergência ativa — análise pausada")
         return
 
     if descritor.esta_processando():
         return
 
     try:
-        print(f"🔍 Analisando: modo {modo}")
         if modo == "computador":
             sucesso, descricao = descritor.descrever_tela()
         else:
@@ -138,7 +128,6 @@ def _gerar_frames_stream():
                 and not descritor.esta_processando()
                 and not _em_emergencia()
             ):
-                print(f"⏱ Frame {contador_frames} | Modo: {modo}")
                 if modo == "computador":
                     threading.Thread(
                         target=_analisar_em_background,
@@ -196,7 +185,6 @@ def rota_desenhar():
     if not comando:
         return jsonify({"erro": "Comando vazio"}), 400
     
-    print(f"🎨 [API] Desenhando: {comando}")
     sucesso, resultado = gerador_desenhos.gerar_desenho(comando)
     
     if sucesso:

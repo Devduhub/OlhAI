@@ -62,7 +62,6 @@ export default function App() {
           if (desenhoRef.current !== desenhoJSON) {
             desenhoRef.current = desenhoJSON
             setDesenho(statusDesenho.ultimo_desenho)
-            console.log("✏️ Novo desenho atualizado")
           }
         }
 

@@ -41,12 +41,11 @@ voz_sistema.mp3
 instance/
 .webassets-cache
 
-# Modelos (muito grandes)
+# Large model files (must be downloaded manually)
+# See README.md for instructions on setting up YOLOv8 models
 *.pt
-!yolov8n.pt
-!yolov8m.pt
 
-# Bancos de dados
+# Database files
 *.db
 *.sqlite
 *.sqlite3
