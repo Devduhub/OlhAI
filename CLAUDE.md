@@ -283,6 +283,15 @@ npm run dev              # Terminal 2
 **Erro:** WhatsApp não abre  
 → Confirmar WhatsApp Desktop instalado (não versão web)
 
+**Erro:** Modo Computador retorna caracteres estranhos `␦` ou não gera áudio  
+→ Modelo LLaVA não está disponível. Solução:
+```bash
+ollama pull llava:latest
+ollama pull llama3.2
+```
+→ Aguarde download (~5GB para LLaVA)
+→ Verifique: `ollama list` deve mostrar `llava` e `llama3.2`
+
 ---
 
 **Última atualização:** 30 de março de 2026  

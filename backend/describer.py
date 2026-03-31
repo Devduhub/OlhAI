@@ -195,19 +195,30 @@ class DescritorOlhAI:
             b64_string = self._capturar_screenshot_base64()
 
             print(f"🔄 Enviando para LLaVA ({MODELO_VISAO})...")
-            resposta = ollama.chat(
-                model=MODELO_VISAO,
-                messages=[{
-                    "role": "user",
-                    "content": PROMPT_TELA_VISAO,
-                    "images": [b64_string]
-                }],
-                stream=False
-            )
+            
+            try:
+                resposta = ollama.chat(
+                    model=MODELO_VISAO,
+                    messages=[{
+                        "role": "user",
+                        "content": PROMPT_TELA_VISAO,
+                        "images": [b64_string]
+                    }],
+                    stream=False,
+                    timeout=30
+                )
+            except Exception as erro_llava:
+                print(f"⚠️ Erro ao conectar com LLaVA: {erro_llava}")
+                print(f"⚠️ Verifique: ollama pull llava:latest")
+                return False, "Modelo de visão não está disponível. Verifique Ollama."
 
-            # Debug: verificar resposta bruta
             resposta_bruta = resposta.get("message", {}).get("content", "")
-            print(f"📝 Resposta bruta: {resposta_bruta[:200]}")
+            print(f"📝 Resposta bruta: {resposta_bruta[:100]}")
+
+            # Valida se resposta é lixo (caracteres inválidos)
+            if self._eh_resposta_invalida(resposta_bruta):
+                print(f"❌ Resposta inválida detectada: caracteres ilegíveis")
+                return False, "Não consegui interpretar a tela corretamente."
 
             descricao = self._limpar_resposta(resposta_bruta)
 
@@ -227,3 +238,29 @@ class DescritorOlhAI:
             return False, "Erro ao analisar a tela."
         finally:
             self.processando = False
+
+    def _eh_resposta_invalida(self, texto):
+        """
+        Verifica se a resposta contém caracteres inválidos/ilegíveis
+        Indicativo de erro no modelo ou encoding
+        """
+        if not texto:
+            return True
+        
+        # Caracteres de controle ou especiais demais
+        caracteres_ruins = 0
+        for char in texto:
+            if ord(char) < 32 and char not in '\n\t\r':
+                caracteres_ruins += 1
+        
+        # Se mais de 30% da resposta é lixo, tá inválida
+        percentual_lixo = caracteres_ruins / max(len(texto), 1)
+        if percentual_lixo > 0.3:
+            print(f"⚠️ {percentual_lixo*100:.1f}% da resposta é lixo")
+            return True
+        
+        # Se resposta é só símbolos estranhos
+        if all(ord(c) > 127 or c.isspace() for c in texto):
+            return True
+        
+        return False

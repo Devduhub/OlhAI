@@ -100,6 +100,16 @@ class GerenciadorAudioOlhAI:
             caminho_arquivo: nome do arquivo MP3 (padrão: voz_sistema.mp3)
         """
         try:
+            # Valida texto
+            if not texto or len(texto.strip()) < 3:
+                print(f"⚠️ Texto muito curto ou vazio: '{texto}'")
+                return
+            
+            # Valida se texto é basicamente lixo
+            if self._eh_texto_invalido(texto):
+                print(f"⚠️ Texto inválido, não gerando áudio: '{texto}'")
+                return
+            
             # Gera o arquivo MP3
             sucesso = self.gerar_audio_sincrono(texto, caminho_arquivo)
 
@@ -108,10 +118,36 @@ class GerenciadorAudioOlhAI:
                 self.fila_audio.put(caminho_arquivo)
                 print(f"🔊 Áudio enfileirado: {texto[:50]}...")
             else:
-                print(f"⚠ Não foi possível gerar áudio para: {texto}")
+                print(f"⚠️ Não foi possível gerar áudio para: {texto}")
 
         except Exception as erro:
             print(f"❌ Erro ao falar imediatamente: {erro}")
+
+    def _eh_texto_invalido(self, texto):
+        """
+        Verifica se o texto é lixo (caracteres ilegíveis)
+        Evita tentar gerar áudio de sequências aleatórias
+        """
+        if not texto:
+            return True
+        
+        # Contar caracteres inválidos
+        caracteres_invalidos = 0
+        for char in texto:
+            if ord(char) < 32 and char not in '\n\t\r' or ord(char) > 127:
+                caracteres_invalidos += 1
+        
+        # Se mais de 40% é lixo, não gera áudio
+        if len(texto) > 0:
+            percentual = caracteres_invalidos / len(texto)
+            if percentual > 0.4:
+                return True
+        
+        # Edge case: só espaços em branco
+        if texto.strip() == "":
+            return True
+        
+        return False
 
     def esta_reproduzindo(self):
         """
