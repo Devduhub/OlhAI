@@ -167,10 +167,6 @@ class GeradorDesenhos:
             "animacao": True,
             "duracao": 2
         }
-            return False, {"erro": str(erro)}
-        
-        finally:
-            self.processando = False
     
     def obter_ultimo_desenho(self):
         """Retorna o último desenho gerado"""
