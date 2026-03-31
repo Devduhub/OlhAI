@@ -88,27 +88,44 @@ class GeradorDesenhos:
             resposta_limpa = resposta_limpa.strip()
             print(f"📝 Resposta limpa (primeiros 300 chars):\n{resposta_limpa[:300]}")
             
-            # Parse JSON
+            # Tentar recuperar JSON truncado
+            instrucoes = None
             try:
                 instrucoes = json.loads(resposta_limpa)
             except json.JSONDecodeError as e:
                 print(f"❌ Erro ao parse JSON: {e}")
-                print(f"   Linha do erro: {e.lineno}, Coluna: {e.colno}")
-                print(f"   Conteúdo: {resposta_limpa[max(0, e.pos-50):e.pos+50]}")
-                return False, {"erro": f"JSON inválido: {str(e)}"}
+                print(f"   Tentando recuperar JSON truncado...")
+                
+                # Tentar fechar JSON se tiver sido cortado
+                resposta_recuperada = resposta_limpa
+                
+                # Contar colchetes abertos vs fechados
+                abertos = resposta_recuperada.count('[') + resposta_recuperada.count('{')
+                fechados = resposta_recuperada.count(']') + resposta_recuperada.count('}')
+                
+                if abertos > fechados:
+                    print(f"   Detectado JSON truncado (+{abertos - fechados} colchetes abertos)")
+                    # Fechar JSON truncado
+                    diferenca = abertos - fechados
+                    resposta_recuperada += ']' * (resposta_recuperada.count('[') - resposta_recuperada.count(']'))
+                    resposta_recuperada += '}' * (resposta_recuperada.count('{') - resposta_recuperada.count('}'))
+                    
+                    try:
+                        instrucoes = json.loads(resposta_recuperada)
+                        print(f"   ✅ JSON recuperado com sucesso!")
+                    except json.JSONDecodeError:
+                        print(f"   ❌ Falha ao recuperar JSON")
+                        instrucoes = None
+            
+            # Se ainda falhar, gerar fallback simples
+            if not instrucoes or not isinstance(instrucoes, dict):
+                print(f"❌ Usando desenho padrão (mandala simples)")
+                instrucoes = self._gerar_desenho_fallback(comando)
             
             # Validar estrutura
-            if not isinstance(instrucoes, dict):
-                print(f"❌ Resposta não é um dicionário: {type(instrucoes)}")
-                return False, {"erro": "Resposta deve ser um objeto JSON"}
-            
-            if "instrucoes" not in instrucoes:
-                print(f"❌ Campo 'instrucoes' faltando")
-                instrucoes["instrucoes"] = []
-            
             if not isinstance(instrucoes.get("instrucoes"), list):
-                print(f"❌ Campo 'instrucoes' não é array")
-                instrucoes["instrucoes"] = []
+                print(f"❌ Campo 'instrucoes' não é array ou faltando, usando fallback")
+                instrucoes = self._gerar_desenho_fallback(comando)
             
             # Garantir campos obrigatórios
             if "tipo" not in instrucoes:
@@ -131,6 +148,25 @@ class GeradorDesenhos:
             print(f"❌ Erro ao gerar desenho: {erro}")
             import traceback
             traceback.print_exc()
+            return False, {"erro": str(erro)}
+        
+        finally:
+            self.processando = False
+    
+    def _gerar_desenho_fallback(self, comando):
+        """Gera desenho padrão quando Ollama falha"""
+        return {
+            "tipo": "padrao",
+            "titulo": "Mandala Simples (Fallback)",
+            "instrucoes": [
+                {"tipo": "circulo", "cx": 250, "cy": 250, "r": 200, "cor": "#FF6B6B", "preenchimento": False, "largura": 2},
+                {"tipo": "circulo", "cx": 250, "cy": 250, "r": 150, "cor": "#4ECDC4", "preenchimento": False, "largura": 2},
+                {"tipo": "circulo", "cx": 250, "cy": 250, "r": 100, "cor": "#FFE66D", "preenchimento": False, "largura": 2},
+                {"tipo": "circulo", "cx": 250, "cy": 250, "r": 50, "cor": "#95E1D3", "preenchimento": True}
+            ],
+            "animacao": True,
+            "duracao": 2
+        }
             return False, {"erro": str(erro)}
         
         finally:
