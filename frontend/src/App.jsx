@@ -13,28 +13,57 @@ export default function App() {
   const [desenho, setDesenho] = useState(null)
   const [estaDesenhando, setEstaDesenhando] = useState(false)
   const descricaoRef = useRef("")
+  const desenhoRef = useRef(null)  // 👈 Guardar referência ao desenho anterior
 
   useEffect(() => {
     const buscarDados = async () => {
       try {
-        const [resDados, resStatus, resDesenho] = await Promise.all([
-          fetch("http://localhost:5000/dados"),
-          fetch("http://localhost:5000/status"),
+        // 👇 Em modo desenho, SÓ buscar status do desenho (não descrever ou detectar)
+        const modoAtual = modo
+        const promises = [
+          modoAtual !== "desenho" ? fetch("http://localhost:5000/dados") : null,
+          modoAtual !== "desenho" ? fetch("http://localhost:5000/status") : null,
           fetch("http://localhost:5000/desenho/status")
-        ])
-        const dados = await resDados.json()
-        const status = await resStatus.json()
-        const statusDesenho = await resDesenho.json()
+        ].filter(Boolean)
 
-        setObjetos(dados.objetos_detectados)
-        setModo(dados.modo_operacao)
+        const respostas = await Promise.all(promises)
+        let dados = { objetos_detectados: [], descricao_ambiente: "" }
+        let status = { estado_voz: "normal", fila_audio: 0 }
+        
+        // Parse responses (order: dados, status, desenho)
+        let idxResDesenho = respostas.length - 1
+        let idxResStatus = null
+        let idxResDados = null
+        
+        if (modoAtual !== "desenho") {
+          idxResDados = 0
+          idxResStatus = 1
+          dados = await respostas[0].json()
+          status = await respostas[1].json()
+        }
+        
+        const statusDesenho = await respostas[idxResDesenho].json()
+
+        // Atualizar estado (menos em modo desenho)
+        if (modoAtual !== "desenho") {
+          setObjetos(dados.objetos_detectados)
+          setDescricao(dados.descricao_ambiente)
+          descricaoRef.current = dados.descricao_ambiente
+        }
+        
+        setModo(dados.modo_operacao || modoAtual)
         setEstadoVoz(status.estado_voz || "normal")
         setProcessando(status.fila_audio > 0)
         setEstaDesenhando(statusDesenho.processando)
         
-        // Se há último desenho, mostrar
+        // 👇 SÓ atualizar desenho se REALMENTE mudou (comparar com ref anterior)
         if (statusDesenho.ultimo_desenho && Object.keys(statusDesenho.ultimo_desenho).length > 0) {
-          setDesenho(statusDesenho.ultimo_desenho)
+          const desenhoJSON = JSON.stringify(statusDesenho.ultimo_desenho)
+          if (desenhoRef.current !== desenhoJSON) {
+            desenhoRef.current = desenhoJSON
+            setDesenho(statusDesenho.ultimo_desenho)
+            console.log("✏️ Novo desenho atualizado")
+          }
         }
 
         setConectado(true)
@@ -139,7 +168,8 @@ export default function App() {
           </div>
         )}
 
-        {/* PAINEL DIREITO */}
+        {/* PAINEL DIREITO — Não mostrar em modo desenho */}
+        {modo !== "desenho" && (
         <div className="painel">
 
           {/* DESCRIÇÃO */}
@@ -214,6 +244,8 @@ export default function App() {
           </div>
 
         </div>
+        )}
+
       </main>
 
       <footer>
