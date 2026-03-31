@@ -165,36 +165,50 @@ class DescritorOlhAI:
     def _capturar_screenshot_base64(self):
         """
         Captura a tela e converte para string base64
-        Usado para enviar para modelos de visão multimodal
+        Otimizado para velocidade: resolução baixa + qualidade JPEG reduzida
         """
+        import time
+        t0 = time.time()
+        
         screenshot = pyautogui.screenshot()
+        t1 = time.time()
 
-        # Reduz para 1280px de largura para acelerar processamento
+        # Reduz agressivamente para 960px de largura (muito mais rápido!)
         largura, altura = screenshot.size
-        nova_largura = min(largura, 1280)
+        nova_largura = min(largura, 960)
         nova_altura = int(altura * nova_largura / largura)
         screenshot = screenshot.resize((nova_largura, nova_altura), Image.LANCZOS)
+        t2 = time.time()
 
         buffer = io.BytesIO()
-        screenshot.save(buffer, format="JPEG", quality=85)
+        # Qualidade JPEG reduzida (70 em vez de 85) = muito mais rápido
+        screenshot.save(buffer, format="JPEG", quality=70)
         buffer.seek(0)
+        t3 = time.time()
 
-        # Converte para base64 STRING (não bytes)
+        # Converte para base64 STRING
         b64_string = base64.b64encode(buffer.read()).decode("utf-8")
+        t4 = time.time()
+        
+        print(f"⏱️ Screenshot: {(t1-t0)*1000:.0f}ms | Resize: {(t2-t1)*1000:.0f}ms | JPEG: {(t3-t2)*1000:.0f}ms | B64: {(t4-t3)*1000:.0f}ms | TOTAL: {(t4-t0)*1000:.0f}ms")
+        
         return b64_string
 
     def descrever_tela(self):
         """
         Descreve o conteúdo da tela atual usando visão multimodal (LLaVA)
-        Funciona com qualquer app: YouTube, Spotify, Word, etc.
+        Otimizado para ser RÁPIDO - timeout curto, sem longos delays
         """
+        import time
         try:
             self.processando = True
+            t_inicio = time.time()
 
             print("📸 Capturando tela para análise visual...")
             b64_string = self._capturar_screenshot_base64()
+            t_captura = time.time()
 
-            print(f"🔄 Enviando para LLaVA ({MODELO_VISAO})...")
+            print(f"🔄 Enviando para LLaVA ({MODELO_VISAO}) com timeout de 10s...")
             
             try:
                 resposta = ollama.chat(
@@ -205,12 +219,15 @@ class DescritorOlhAI:
                         "images": [b64_string]
                     }],
                     stream=False,
-                    timeout=30
+                    timeout=10  # Timeout CURTO - não espera mais que 10 segundos
                 )
             except Exception as erro_llava:
-                print(f"⚠️ Erro ao conectar com LLaVA: {erro_llava}")
+                print(f"⚠️ Erro ao conectar com LLaVA (timeout após 10s): {erro_llava}")
                 print(f"⚠️ Verifique: ollama pull llava:latest")
-                return False, "Modelo de visão não está disponível. Verifique Ollama."
+                return False, "Modelo de visão timeout. Tente novamente."
+            
+            t_ollama = time.time()
+            print(f"⏱️ Captura+Ollama levou: {(t_ollama-t_inicio)*1000:.0f}ms")
 
             resposta_bruta = resposta.get("message", {}).get("content", "")
             print(f"📝 Resposta bruta: {resposta_bruta[:100]}")
@@ -224,7 +241,8 @@ class DescritorOlhAI:
 
             if descricao and len(descricao) > 5:
                 self.ultima_descricao = descricao
-                print(f"🖥️ Tela (LLaVA): {descricao[:120]}...")
+                t_fim = time.time()
+                print(f"🖥️ Tela (LLaVA): {descricao[:120]}... [TOTAL: {(t_fim-t_inicio)*1000:.0f}ms]")
                 return True, descricao
 
             # Se resposta vazia ou muito curta

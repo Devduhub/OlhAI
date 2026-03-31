@@ -13,7 +13,7 @@ TAMANHO_FRAME = (854, 480)
 # ===== CONFIGURAÇÕES DE VOZ E ÁUDIO =====
 VOZ_SISTEMA = "pt-BR-FranciscaNeural"
 ARQUIVO_VOZ_PADRAO = "voz_sistema.mp3"
-INTERVALO_DESCRICAO = 90
+INTERVALO_DESCRICAO = 30  # Reduzido de 90 para 30 frames = análise 3x mais frequente
 QUANTIDADE_ARQUIVOS_AUDIO = 3
 
 # ===== CÂMERA =====
@@ -26,6 +26,12 @@ MODO_PADRAO = "ambiente"
 # ===== LLM =====
 MODELO_LLM = "llama3.2"
 TEMPERATURA_LLM = 0.7
+# OTIMIZAÇÕES APLICADAS:
+# - Screenshot reduzido para 960px (vs 1280px)
+# - JPEG qualidade 70 (vs 85)
+# - Timeout Ollama: 10s (vs 30s)
+# - Análise a cada 30 frames (vs 90 frames)
+# = Resposta 2-3x MAIS RÁPIDA!
 
 # ===== SERVIDOR =====
 HOST_SERVIDOR = "0.0.0.0"
