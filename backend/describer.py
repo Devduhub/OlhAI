@@ -197,7 +197,7 @@ class DescritorOlhAI:
     def descrever_tela(self):
         """
         Descreve o conteúdo da tela atual usando visão multimodal (LLaVA)
-        Otimizado para ser RÁPIDO - timeout curto, sem longos delays
+        Otimizado para ser RÁPIDO - sem delays longos
         """
         import time
         try:
@@ -208,7 +208,7 @@ class DescritorOlhAI:
             b64_string = self._capturar_screenshot_base64()
             t_captura = time.time()
 
-            print(f"🔄 Enviando para LLaVA ({MODELO_VISAO}) com timeout de 10s...")
+            print(f"🔄 Enviando para LLaVA ({MODELO_VISAO})...")
             
             try:
                 resposta = ollama.chat(
@@ -218,13 +218,13 @@ class DescritorOlhAI:
                         "content": PROMPT_TELA_VISAO,
                         "images": [b64_string]
                     }],
-                    stream=False,
-                    timeout=10  # Timeout CURTO - não espera mais que 10 segundos
+                    stream=False
                 )
             except Exception as erro_llava:
-                print(f"⚠️ Erro ao conectar com LLaVA (timeout após 10s): {erro_llava}")
+                print(f"⚠️ Erro ao conectar com LLaVA: {erro_llava}")
                 print(f"⚠️ Verifique: ollama pull llava:latest")
-                return False, "Modelo de visão timeout. Tente novamente."
+                print(f"⚠️ Ou reinicie Ollama: ollama serve")
+                return False, "Modelo de visão não disponível."
             
             t_ollama = time.time()
             print(f"⏱️ Captura+Ollama levou: {(t_ollama-t_inicio)*1000:.0f}ms")
