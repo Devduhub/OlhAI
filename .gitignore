@@ -29,6 +29,14 @@ wheels/
 *~
 .DS_Store
 
+# Internal documentation (development only)
+md/
+ACAO_RAPIDA.py
+CONCLUSAO.md
+DEPLOYMENT.md
+PUBLICACAO.md
+SECURITY.md
+
 # Projeto específico
 *.mp3
 audio_*.mp3
