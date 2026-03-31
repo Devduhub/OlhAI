@@ -1,0 +1,62 @@
+# Arquivos de sistema
+__pycache__/
+*.py[cod]
+*$py.class
+*.so
+
+# Ambientes virtuais
+venv/
+env/
+ENV/
+build/
+develop-eggs/
+dist/
+downloads/
+eggs/
+.eggs/
+lib/
+lib64/
+parts/
+sdist/
+var/
+wheels/
+
+# IDE
+.vscode/
+.idea/
+*.swp
+*.swo
+*~
+.DS_Store
+
+# Projeto específico
+*.mp3
+audio_*.mp3
+voz_sistema.mp3
+.env
+.env.local
+*.log
+
+# Flask
+instance/
+.webassets-cache
+
+# Modelos (muito grandes)
+*.pt
+!yolov8n.pt
+!yolov8m.pt
+
+# Bancos de dados
+*.db
+*.sqlite
+*.sqlite3
+
+# Cache
+.pytest_cache/
+.coverage
+htmlcov/
+
+# Frontend
+frontend/node_modules/
+frontend/dist/
+frontend/.env.local
