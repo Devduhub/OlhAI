@@ -137,6 +137,12 @@ header {
   border: 1px solid #3a5020;
 }
 
+.badge-modo.desenho {
+  background: #2e0f1f;
+  color: #ff60a8;
+  border: 1px solid #603040;
+}
+
 .badge-dot {
   width: 7px;
   height: 7px;
@@ -258,6 +264,60 @@ main {
   background: rgba(26, 31, 15, 0.85);
   color: #a0e060;
   border: 1px solid #3a5020;
+}
+
+.modo-badge.desenho {
+  background: rgba(46, 15, 31, 0.85);
+  color: #ff60a8;
+  border: 1px solid #604020;
+}
+
+.camera-box.drawing-mode {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: linear-gradient(135deg, rgba(45, 15, 60, 0.2) 0%, rgba(60, 30, 45, 0.2) 100%);
+}
+
+.drawing-placeholder {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 12px;
+  height: 100%;
+  color: var(--texto-muted);
+  text-align: center;
+  padding: 40px;
+}
+
+.drawing-icon {
+  font-size: 3rem;
+  opacity: 0.6;
+  animation: flutuando 3s ease-in-out infinite;
+}
+
+@keyframes flutuando {
+  0%, 100% { transform: translateY(0px); }
+  50% { transform: translateY(-8px); }
+}
+
+.drawing-placeholder p {
+  margin: 0;
+  font-size: 1rem;
+}
+
+.drawing-placeholder .drawing-hint {
+  font-size: 0.85rem;
+  color: var(--texto-dim);
+  margin-top: 8px;
+}
+
+.drawing-placeholder .drawing-examples {
+  font-size: 0.8rem;
+  color: var(--roxo-claro);
+  font-style: italic;
+  font-family: 'Space Mono', monospace;
 }
 
 .processando-overlay {

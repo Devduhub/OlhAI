@@ -11,13 +11,14 @@ ESTADO_AGUARDANDO_CONFIRMACAO_EMERGENCIA = "aguardando_emergencia"
 
 class OuvidorVozOlhAI:
 
-    def __init__(self, callback_mudar_modo=None, callback_falar=None):
+    def __init__(self, callback_mudar_modo=None, callback_falar=None, callback_comando=None):
         self.reconhecedor = sr.Recognizer()
         self.microfone = sr.Microphone()
         self.modo_atual = MODO_PADRAO
         self.ouvindo = False
         self.callback_modo = callback_mudar_modo
         self.callback_falar = callback_falar
+        self.callback_comando = callback_comando  # Para processar comandos especiais (desenho)
         self.estado = ESTADO_NORMAL
 
         # Gerenciador de emergência com acesso ao sistema de voz
@@ -113,6 +114,20 @@ class OuvidorVozOlhAI:
             return "ambiente"
 
         if any(c in comando for c in [
+            "modo desenho", "ativar desenho", "desenhar modo",
+            "desenha", "gera um desenho", "cria um desenho"
+        ]):
+            self.definir_modo("desenho")
+            return "desenho"
+
+        if any(c in comando for c in [
+            "desenha", "desenhar", "gera", "cria", "pinta", "padrão",
+            "mandala", "geométrico", "geometrico"
+        ]) and self.modo_atual == "desenho":
+            # Retorna o comando completo para ser enviado ao backend
+            return f"desenho:{texto_comando}"
+
+        if any(c in comando for c in [
             "ligar emergência", "ligar emergencia",
             "emergência", "emergencia",
             "socorro", "ajuda urgente",
@@ -148,7 +163,13 @@ class OuvidorVozOlhAI:
 
                 try:
                     texto = self.reconhecedor.recognize_google(audio, language="pt-BR")
-                    self._processar_comando(texto)
+                    resultado = self._processar_comando(texto)
+                    
+                    # Se o comando for do tipo desenho:{comando}, passar para callback
+                    if resultado and resultado.startswith("desenho:") and self.callback_comando:
+                        comando_desenho = resultado.split(":", 1)[1].strip()
+                        self.callback_comando(comando_desenho)
+                        
                 except sr.UnknownValueError:
                     pass
                 except sr.RequestError as erro:

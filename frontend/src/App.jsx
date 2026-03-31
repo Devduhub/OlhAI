@@ -1,5 +1,6 @@
 import { useState, useEffect, useRef } from "react"
 import "./App.css"
+import { DrawingCanvas } from "./DrawingCanvas"
 
 export default function App() {
   const [objetos, setObjetos] = useState([])
@@ -9,22 +10,33 @@ export default function App() {
   const [estadoVoz, setEstadoVoz] = useState("normal")
   const [processando, setProcessando] = useState(false)
   const [animando, setAnimando] = useState(false)
+  const [desenho, setDesenho] = useState(null)
+  const [estaDesenhando, setEstaDesenhando] = useState(false)
   const descricaoRef = useRef("")
 
   useEffect(() => {
     const buscarDados = async () => {
       try {
-        const [resDados, resStatus] = await Promise.all([
+        const [resDados, resStatus, resDesenho] = await Promise.all([
           fetch("http://localhost:5000/dados"),
-          fetch("http://localhost:5000/status")
+          fetch("http://localhost:5000/status"),
+          fetch("http://localhost:5000/desenho/status")
         ])
         const dados = await resDados.json()
         const status = await resStatus.json()
+        const statusDesenho = await resDesenho.json()
 
         setObjetos(dados.objetos_detectados)
         setModo(dados.modo_operacao)
         setEstadoVoz(status.estado_voz || "normal")
         setProcessando(status.fila_audio > 0)
+        setEstaDesenhando(statusDesenho.processando)
+        
+        // Se há último desenho, mostrar
+        if (statusDesenho.ultimo_desenho && Object.keys(statusDesenho.ultimo_desenho).length > 0) {
+          setDesenho(statusDesenho.ultimo_desenho)
+        }
+
         setConectado(true)
 
         // Anima a descrição só quando muda
@@ -73,7 +85,7 @@ export default function App() {
           {/* Badge do modo atual */}
           <div className={`badge-modo ${modo}`}>
             <span className="badge-dot" />
-            {modo === "ambiente" ? "📷 Ambiente" : "🖥️ Computador"}
+            {modo === "ambiente" ? "📷 Ambiente" : modo === "computador" ? "🖥️ Computador" : "🎨 Desenho"}
           </div>
 
           {/* Status de conexão */}
@@ -85,27 +97,47 @@ export default function App() {
       </header>
 
       <main>
-        {/* CÂMERA */}
-        <div className="camera-box">
-          <img src="http://localhost:5000/video" alt="Câmera ao vivo" />
-
-          <div className="camera-overlay-top">
-            <div className="rec-badge">
-              <span className="rec-dot" />
-              AO VIVO
-            </div>
-            <div className={`modo-badge ${modo}`}>
-              {modo === "ambiente" ? "AMBIENTE" : "COMPUTADOR"}
-            </div>
+        {/* CÂMERA OU DESENHO */}
+        {modo === "desenho" ? (
+          <div className="camera-box drawing-mode">
+            {desenho ? (
+              <DrawingCanvas 
+                instrucoes={desenho.instrucoes} 
+                titulo={desenho.titulo}
+                animacao={desenho.animacao !== false}
+                duracao={desenho.duracao || 3}
+              />
+            ) : (
+              <div className="drawing-placeholder">
+                <span className="drawing-icon">🎨</span>
+                <p>Modo de desenho ativo</p>
+                <p className="drawing-hint">Fale um comando para desenhar:</p>
+                <p className="drawing-examples">"desenha um gato" ou "cria uma mandala"</p>
+              </div>
+            )}
           </div>
+        ) : (
+          <div className="camera-box">
+            <img src="http://localhost:5000/video" alt="Câmera ao vivo" />
 
-          {processando && (
-            <div className="processando-overlay">
-              <div className="processando-spinner" />
-              <span>Analisando...</span>
+            <div className="camera-overlay-top">
+              <div className="rec-badge">
+                <span className="rec-dot" />
+                AO VIVO
+              </div>
+              <div className={`modo-badge ${modo}`}>
+                {modo === "ambiente" ? "AMBIENTE" : modo === "computador" ? "COMPUTADOR" : "DESENHO"}
+              </div>
             </div>
-          )}
-        </div>
+
+            {processando && (
+              <div className="processando-overlay">
+                <div className="processando-spinner" />
+                <span>Analisando...</span>
+              </div>
+            )}
+          </div>
+        )}
 
         {/* PAINEL DIREITO */}
         <div className="painel">
@@ -148,6 +180,7 @@ export default function App() {
             <ul className="comandos-lista">
               <li><kbd>modo ambiente</kbd> câmera do mundo real</li>
               <li><kbd>modo computador</kbd> lê a tela</li>
+              <li><kbd>modo desenho</kbd> desenhos com IA</li>
               <li><kbd>descreva</kbd> descreve agora</li>
               <li><kbd>repita</kbd> repete a descrição</li>
               <li><kbd className="emergencia-kbd">emergência</kbd> aciona socorro</li>

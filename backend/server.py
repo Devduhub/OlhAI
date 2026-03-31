@@ -1,4 +1,4 @@
-from flask import Flask, Response, jsonify
+from flask import Flask, Response, jsonify, request
 from flask_cors import CORS
 import cv2
 import threading
@@ -9,6 +9,7 @@ from detector import DetectorOlhAI
 from describer import DescritorOlhAI
 from audio import GerenciadorAudioOlhAI
 from voice_command import OuvidorVozOlhAI
+from drawer import GeradorDesenhos
 
 aplicacao = Flask(__name__)
 CORS(aplicacao, origins=["http://localhost:5173"])
@@ -19,16 +20,29 @@ detector = DetectorOlhAI()
 detector.abrir_camera()
 descritor = DescritorOlhAI()
 gerenciador_audio = GerenciadorAudioOlhAI()
+gerador_desenhos = GeradorDesenhos()  # Novo: gerador de desenhos SVG
 
 def callback_mudar_modo(novo_modo):
     if novo_modo == "computador":
         gerenciador_audio.falar_imediatamente(MENSAGENS["modo_computador_ativado"])
+    elif novo_modo == "desenho":
+        gerenciador_audio.falar_imediatamente("Modo desenho ativado. Fale um comando para desenhar.")
     else:
         gerenciador_audio.falar_imediatamente(MENSAGENS["modo_ambiente_ativado"])
 
+def callback_processar_desenho(comando_desenho):
+    """Processa comando de desenho via voz"""
+    print(f"🎨 [CALLBACK] Desenhando: {comando_desenho}")
+    sucesso, resultado = gerador_desenhos.gerar_desenho(comando_desenho)
+    if sucesso:
+        print(f"✅ Desenho gerado com sucesso!")
+    else:
+        gerenciador_audio.falar_imediatamente("Erro ao gerar desenho. Tente novamente.")
+
 ouvidor = OuvidorVozOlhAI(
     callback_mudar_modo=callback_mudar_modo,
-    callback_falar=gerenciador_audio.falar_imediatamente
+    callback_falar=gerenciador_audio.falar_imediatamente,
+    callback_comando=callback_processar_desenho
 )
 ouvidor.iniciar_ouvinte()
 
@@ -153,6 +167,34 @@ def rota_status():
         "estado_voz": ouvidor.obter_estado(),
         "em_emergencia": _em_emergencia(),
         "fila_audio": gerenciador_audio.obter_tamanho_fila()
+    })
+
+# ─── DESENHOS (SVG by IA) ──────────────────────────────────────────────────────
+
+@aplicacao.route("/desenhar", methods=["POST"])
+def rota_desenhar():
+    """Gera desenho SVG a partir de comando de voz"""
+    dados = request.json
+    comando = dados.get("comando", "").strip()
+    
+    if not comando:
+        return jsonify({"erro": "Comando vazio"}), 400
+    
+    print(f"🎨 [API] Desenhando: {comando}")
+    sucesso, resultado = gerador_desenhos.gerar_desenho(comando)
+    
+    if sucesso:
+        gerenciador_audio.falar_imediatamente(f"Desenhando: {resultado.get('titulo', 'desenho')}")
+        return jsonify(resultado), 200
+    else:
+        return jsonify(resultado), 400
+
+@aplicacao.route("/desenho/status")
+def rota_desenho_status():
+    """Retorna status do gerador de desenhos"""
+    return jsonify({
+        "processando": gerador_desenhos.esta_processando(),
+        "ultimo_desenho": gerador_desenhos.obter_ultimo_desenho()
     })
 
 # ─── INICIALIZAÇÃO ────────────────────────────────────────────────────────────

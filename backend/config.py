@@ -20,7 +20,7 @@ QUANTIDADE_ARQUIVOS_AUDIO = 3
 ID_CAMERA = 0
 
 # ===== MODOS DE OPERAÇÃO =====
-MODOS_DISPONIVEIS = ["ambiente", "computador"]
+MODOS_DISPONIVEIS = ["ambiente", "computador", "desenho"]
 MODO_PADRAO = "ambiente"
 
 # ===== LLM =====
