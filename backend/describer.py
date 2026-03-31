@@ -8,39 +8,43 @@ import io
 import base64
 from config import MODELO_LLM
 
-# Modelo de visão para descrição de tela
+# Prompt para descrição de tela com visão multimodal
 MODELO_VISAO = "llava:latest"
 
 # Prompt para descrição de tela com visão multimodal
 PROMPT_TELA_VISAO = """Você é OlhAI, assistente de leitura de tela para deficientes visuais brasileiros.
-Analise este screenshot e descreva APENAS o conteúdo principal visível na tela.
+Analise este screenshot e descreva APENAS o conteúdo principal visível.
 
-Regras:
-- Responda APENAS em português brasileiro
-- NÃO comece com "Vejo", "A imagem mostra", "Entendi" ou introduções
-- Vá direto ao conteúdo
+Responda em português brasileiro, de forma DIRETA e sem introduções.
 
-Se for YOUTUBE:
-- Liste apenas títulos e canais visíveis no centro
-- Formato: "Vídeo 1, canal: [nome], título: [título]. Vídeo 2, canal: [nome], título: [título]."
-- Máximo 4 vídeos
-- Ignore botões, menus, categorias, views, sidebar
+REGRAS OBRIGATÓRIAS:
+- Responda APENAS em português
+- NÃO comece com "Vejo", "A imagem mostra", "Entendi" — vá direto ao conteúdo
+- UMA FRASE CURTA apenas
+- NÃO mencione botões, ícones, menus ou interface
+- NÃO use asteriscos, hashes ou markdown
+
+SE FOR YOUTUBE:
+- Liste apenas títulos e canais visíveis
+- Formato exato: "Vídeo 1, canal: [nome], título: [título]"
+- Máximo 3 vídeos
 - Termine com: "Qual vídeo você quer assistir?"
 
-Se for SPOTIFY:
-- Diga o que está tocando e liste até 2 sugestões
+SE FOR SPOTIFY:
+- Diga apenas: "Tocando agora: [música], de [artista]"
 - Termine com: "Quer ouvir alguma?"
 
-Se for EMAIL ou MENSAGENS:
-- Liste remetente e assunto das mensagens visíveis
+SE FOR EMAIL OU MENSAGENS:
+- Formato: "Mensagem de [remetente]: [assunto]"
+- Máximo 2 mensagens
 - Termine com: "Qual quer abrir?"
 
-Se for outro app:
-- Diga o nome do app e descreva o conteúdo principal em 1 frase
+SE FOR OUTRO APP:
+- Nome do app + conteúdo principal em 1 frase
 - Termine com: "Como posso ajudar?"
 
-NUNCA mencione botões, ícones, menus ou elementos da interface.
-NUNCA use bullet points, asteriscos ou formatação markdown.
+Exemplo correto: "Tocando agora: Bohemian Rhapsody, de Queen. Sugestões: Another One Bites The Dust. Quer ouvir alguma?"
+Exemplo ERRADO: "Vejo um app de música tocando..."
 """
 
 
@@ -64,10 +68,37 @@ class DescritorOlhAI:
         return objetos.count("pessoa")
 
     def _limpar_resposta(self, texto):
-        """Remove asteriscos, hashes e quebras de linha excessivas do texto"""
+        """Remove asteriscos, hashes, quebras de linha e lixo do texto"""
+        if not texto or len(texto) < 3:
+            return ""
+        
+        # Remove asteriscos e hashes
         texto = re.sub(r'\*+', '', texto)
         texto = re.sub(r'#+\s*', '', texto)
+        
+        # Remove quebras de linha excessivas
         texto = re.sub(r'\n+', ' ', texto)
+        
+        # Remove espaços múltiplos
+        texto = re.sub(r'\s+', ' ', texto)
+        
+        # Remove frases inúteis no começo
+        frases_ruins = [
+            "entendi", "vejo", "a imagem mostra", "entendo", "posso ver",
+            "vou descrever", "observe", "nesta imagem", "aqui está",
+            "como i can", "i can see", "the image shows"
+        ]
+        
+        texto_lower = texto.lower()
+        for frase in frases_ruins:
+            if texto_lower.startswith(frase):
+                # Se começa com frase ruim, tira
+                texto = texto[len(frase):].strip()
+                texto_lower = texto.lower()
+                if texto.startswith(":"):
+                    texto = texto[1:].strip()
+                break
+        
         return texto.strip()
 
     # ─── MODO AMBIENTE ────────────────────────────────────────────────────────
@@ -123,6 +154,8 @@ class DescritorOlhAI:
 
         except Exception as erro:
             print(f"❌ Erro ao descrever ambiente: {erro}")
+            import traceback
+            traceback.print_exc()
             return False, "Não consegui descrever o ambiente agora."
         finally:
             self.processando = False
@@ -161,6 +194,7 @@ class DescritorOlhAI:
             print("📸 Capturando tela para análise visual...")
             b64_string = self._capturar_screenshot_base64()
 
+            print(f"🔄 Enviando para LLaVA ({MODELO_VISAO})...")
             resposta = ollama.chat(
                 model=MODELO_VISAO,
                 messages=[{
@@ -171,19 +205,25 @@ class DescritorOlhAI:
                 stream=False
             )
 
-            descricao = self._limpar_resposta(
-                resposta.get("message", {}).get("content", "")
-            )
+            # Debug: verificar resposta bruta
+            resposta_bruta = resposta.get("message", {}).get("content", "")
+            print(f"📝 Resposta bruta: {resposta_bruta[:200]}")
 
-            if descricao:
+            descricao = self._limpar_resposta(resposta_bruta)
+
+            if descricao and len(descricao) > 5:
                 self.ultima_descricao = descricao
                 print(f"🖥️ Tela (LLaVA): {descricao[:120]}...")
                 return True, descricao
 
-            return False, "Não consegui interpretar a tela."
+            # Se resposta vazia ou muito curta
+            print(f"⚠️ Resposta muito curta: '{descricao}'")
+            return False, "Não consegui interpretar a tela. Tente novamente."
 
         except Exception as erro:
             print(f"❌ Erro LLaVA: {erro}")
+            import traceback
+            traceback.print_exc()
             return False, "Erro ao analisar a tela."
         finally:
             self.processando = False
