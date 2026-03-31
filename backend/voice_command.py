@@ -101,6 +101,7 @@ class OuvidorVozOlhAI:
             self._processar_confirmacao_emergencia(comando)
             return "confirmacao_emergencia"
 
+        # ── MUDANÇA DE MODO (detecta "modo ...") ──
         if any(c in comando for c in [
             "modo computador", "ativar computador", "abrir computador"
         ]):
@@ -114,19 +115,20 @@ class OuvidorVozOlhAI:
             return "ambiente"
 
         if any(c in comando for c in [
-            "modo desenho", "ativar desenho", "desenhar modo",
-            "desenha", "gera um desenho", "cria um desenho"
+            "modo desenho", "ativar desenho", "desenhar modo"
         ]):
             self.definir_modo("desenho")
             return "desenho"
 
-        if any(c in comando for c in [
+        # ── SE JÁ ESTÁ EM MODO DESENHO, processar comando de desenho ──
+        if self.modo_atual == "desenho" and any(c in comando for c in [
             "desenha", "desenhar", "gera", "cria", "pinta", "padrão",
             "mandala", "geométrico", "geometrico"
-        ]) and self.modo_atual == "desenho":
-            # Retorna o comando completo para ser enviado ao backend
+        ]):
+            print(f"   ✅ Comando de desenho detectado em modo desenho")
             return f"desenho:{texto_comando}"
 
+        # ── EMERGÊNCIA ──
         if any(c in comando for c in [
             "ligar emergência", "ligar emergencia",
             "emergência", "emergencia",
@@ -137,6 +139,7 @@ class OuvidorVozOlhAI:
             self._iniciar_fluxo_emergencia()
             return "emergencia"
 
+        # ── OUTROS COMANDOS ──
         if any(c in comando for c in [
             "o que você vê", "o que você ve", "descreva", "o que tem aqui"
         ]):
@@ -163,12 +166,20 @@ class OuvidorVozOlhAI:
 
                 try:
                     texto = self.reconhecedor.recognize_google(audio, language="pt-BR")
+                    print(f"🎤 [RECONHECIDO] '{texto}'")
+                    print(f"   Modo atual: {self.modo_atual}")
+                    
                     resultado = self._processar_comando(texto)
+                    print(f"   Resultado do processamento: {resultado}")
                     
                     # Se o comando for do tipo desenho:{comando}, passar para callback
                     if resultado and resultado.startswith("desenho:") and self.callback_comando:
                         comando_desenho = resultado.split(":", 1)[1].strip()
+                        print(f"🎨 [VOZ] Chamando callback com comando: '{comando_desenho}'")
                         self.callback_comando(comando_desenho)
+                    else:
+                        if resultado and resultado.startswith("desenho:") and not self.callback_comando:
+                            print(f"❌ [VOZ] callback_comando não foi inicializado!")
                         
                 except sr.UnknownValueError:
                     pass
