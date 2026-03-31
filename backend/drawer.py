@@ -74,24 +74,57 @@ class GeradorDesenhos:
             )
             
             resposta_bruta = resposta.get("message", {}).get("content", "").strip()
-            print(f"📝 Resposta bruta: {resposta_bruta[:200]}")
+            print(f"📝 Resposta bruta (primeiros 300 chars):\n{resposta_bruta[:300]}")
             
-            # Tira markdown se houver
-            if resposta_bruta.startswith("```"):
-                resposta_bruta = resposta_bruta.split("```")[1]
-                if resposta_bruta.startswith("json"):
-                    resposta_bruta = resposta_bruta[4:]
+            # Limpar markdown code blocks
+            resposta_limpa = resposta_bruta
+            if "```" in resposta_limpa:
+                partes = resposta_limpa.split("```")
+                if len(partes) >= 2:
+                    resposta_limpa = partes[1]  # Pega conteúdo entre ```
+                    if resposta_limpa.startswith("json"):
+                        resposta_limpa = resposta_limpa[4:]
+            
+            resposta_limpa = resposta_limpa.strip()
+            print(f"📝 Resposta limpa (primeiros 300 chars):\n{resposta_limpa[:300]}")
             
             # Parse JSON
             try:
-                instrucoes = json.loads(resposta_bruta)
+                instrucoes = json.loads(resposta_limpa)
             except json.JSONDecodeError as e:
                 print(f"❌ Erro ao parse JSON: {e}")
-                print(f"Resposta: {resposta_bruta}")
-                return False, {"erro": "Resposta inválida do modelo"}
+                print(f"   Linha do erro: {e.lineno}, Coluna: {e.colno}")
+                print(f"   Conteúdo: {resposta_limpa[max(0, e.pos-50):e.pos+50]}")
+                return False, {"erro": f"JSON inválido: {str(e)}"}
+            
+            # Validar estrutura
+            if not isinstance(instrucoes, dict):
+                print(f"❌ Resposta não é um dicionário: {type(instrucoes)}")
+                return False, {"erro": "Resposta deve ser um objeto JSON"}
+            
+            if "instrucoes" not in instrucoes:
+                print(f"❌ Campo 'instrucoes' faltando")
+                instrucoes["instrucoes"] = []
+            
+            if not isinstance(instrucoes.get("instrucoes"), list):
+                print(f"❌ Campo 'instrucoes' não é array")
+                instrucoes["instrucoes"] = []
+            
+            # Garantir campos obrigatórios
+            if "tipo" not in instrucoes:
+                instrucoes["tipo"] = "desenho"
+            if "titulo" not in instrucoes:
+                instrucoes["titulo"] = "Desenho sem título"
+            if "animacao" not in instrucoes:
+                instrucoes["animacao"] = True
+            if "duracao" not in instrucoes:
+                instrucoes["duracao"] = 3
             
             self.ultimo_desenho = instrucoes
-            print(f"✅ Desenho gerado: {instrucoes.get('titulo', 'Sem título')}")
+            print(f"✅ Desenho gerado com sucesso!")
+            print(f"   Tipo: {instrucoes.get('tipo')}")
+            print(f"   Título: {instrucoes.get('titulo')}")
+            print(f"   Formas: {len(instrucoes.get('instrucoes', []))}")
             return True, instrucoes
         
         except Exception as erro:
