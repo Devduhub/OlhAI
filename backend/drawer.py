@@ -10,19 +10,19 @@ PROMPT_DESENHO = """Você é um artista digital. Converter o comando de voz em i
 COMANDO DO USUÁRIO: {comando}
 
 Responda APENAS em JSON (sem markdown, sem ```):
-{
+{{
   "tipo": "desenho" ou "padrao",
   "titulo": "Título do desenho",
   "instrucoes": [
-    {"tipo": "circulo", "cx": 100, "cy": 100, "r": 50, "cor": "#FF5733"},
-    {"tipo": "linha", "x1": 10, "y1": 10, "x2": 200, "y2": 200, "cor": "#000", "largura": 2},
-    {"tipo": "retangulo", "x": 50, "y": 50, "largura": 100, "altura": 80, "cor": "#3498db"},
-    {"tipo": "poligono", "pontos": "100,10 40,198 190,78", "cor": "#e74c3c"},
-    {"tipo": "texto", "x": 100, "y": 100, "texto": "Olá", "tamanho": 24, "cor": "#000"}
+    {{"tipo": "circulo", "cx": 100, "cy": 100, "r": 50, "cor": "#FF5733"}},
+    {{"tipo": "linha", "x1": 10, "y1": 10, "x2": 200, "y2": 200, "cor": "#000", "largura": 2}},
+    {{"tipo": "retangulo", "x": 50, "y": 50, "largura": 100, "altura": 80, "cor": "#3498db"}},
+    {{"tipo": "poligono", "pontos": "100,10 40,198 190,78", "cor": "#e74c3c"}},
+    {{"tipo": "texto", "x": 100, "y": 100, "texto": "Olá", "tamanho": 24, "cor": "#000"}}
   ],
   "animacao": true,
   "duracao": 3
-}
+}}
 
 REGRAS:
 - Componha desenhos lindos com várias formas geométricas
@@ -33,18 +33,18 @@ REGRAS:
 - Responda APENAS o JSON, nada mais!
 
 EXEMPLO MANDALA:
-{
+{{
   "tipo": "padrao",
   "titulo": "Mandala Simples",
   "instrucoes": [
-    {"tipo": "circulo", "cx": 250, "cy": 250, "r": 200, "cor": "#FF6B6B", "preenchimento": false, "largura": 2},
-    {"tipo": "circulo", "cx": 250, "cy": 250, "r": 150, "cor": "#4ECDC4", "preenchimento": false, "largura": 2},
-    {"tipo": "circulo", "cx": 250, "cy": 250, "r": 100, "cor": "#FFE66D", "preenchimento": false, "largura": 2},
-    {"tipo": "circulo", "cx": 250, "cy": 250, "r": 50, "cor": "#95E1D3", "preenchimento": true}
+    {{"tipo": "circulo", "cx": 250, "cy": 250, "r": 200, "cor": "#FF6B6B", "preenchimento": false, "largura": 2}},
+    {{"tipo": "circulo", "cx": 250, "cy": 250, "r": 150, "cor": "#4ECDC4", "preenchimento": false, "largura": 2}},
+    {{"tipo": "circulo", "cx": 250, "cy": 250, "r": 100, "cor": "#FFE66D", "preenchimento": false, "largura": 2}},
+    {{"tipo": "circulo", "cx": 250, "cy": 250, "r": 50, "cor": "#95E1D3", "preenchimento": true}}
   ],
   "animacao": true,
   "duracao": 2
-}
+}}
 """
 
 class GeradorDesenhos:
