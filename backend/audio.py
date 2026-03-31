@@ -11,6 +11,8 @@ import threading
 import queue
 import pygame
 import edge_tts
+import os
+from pathlib import Path
 from config import VOZ_SISTEMA, ARQUIVO_VOZ_PADRAO
 
 
@@ -25,6 +27,10 @@ class GerenciadorAudioOlhAI:
         pygame.mixer.init()
         self.fila_audio = queue.Queue()
         self.reproducao_ativa = False
+        
+        # 👇 Criar pasta temp se não existir
+        self.pasta_temp = self._obter_pasta_temp()
+        os.makedirs(self.pasta_temp, exist_ok=True)
 
         # Inicia thread de reprodução em background
         self.thread_reprodutor = threading.Thread(
@@ -32,6 +38,19 @@ class GerenciadorAudioOlhAI:
         )
         self.thread_reprodutor.start()
         print("✓ Sistema de áudio inicializado")
+    
+    def _obter_pasta_temp(self):
+        """Retorna caminho absoluto para pasta temp de áudio"""
+        # Usar pasta do backend como base
+        pasta_backend = Path(__file__).parent
+        pasta_audio = pasta_backend / "audio_temp"
+        return str(pasta_audio)
+    
+    def _obter_caminho_audio(self, nome_arquivo=None):
+        """Retorna caminho absoluto do arquivo de áudio"""
+        if nome_arquivo is None:
+            nome_arquivo = ARQUIVO_VOZ_PADRAO
+        return os.path.join(self.pasta_temp, nome_arquivo)
 
     def _processar_fila_audio(self):
         """
@@ -92,12 +111,12 @@ class GerenciadorAudioOlhAI:
             print(f"❌ Falha ao gerar áudio: {erro}")
             return False
 
-    def falar_imediatamente(self, texto, caminho_arquivo=ARQUIVO_VOZ_PADRAO):
+    def falar_imediatamente(self, texto, caminho_arquivo=None):
         """
         Gera áudio e enfileira para reprodução imediata
         Params:
             texto: conteúdo a ser falado
-            caminho_arquivo: nome do arquivo MP3 (padrão: voz_sistema.mp3)
+            caminho_arquivo: nome do arquivo MP3 (usa padrão se não informado)
         """
         try:
             # Valida texto
@@ -109,6 +128,12 @@ class GerenciadorAudioOlhAI:
             if self._eh_texto_invalido(texto):
                 print(f"⚠️ Texto inválido, não gerando áudio: '{texto}'")
                 return
+            
+            # 👇 Usar caminho absoluto
+            if caminho_arquivo is None:
+                caminho_arquivo = self._obter_caminho_audio()
+            else:
+                caminho_arquivo = self._obter_caminho_audio(caminho_arquivo)
             
             # Gera o arquivo MP3
             sucesso = self.gerar_audio_sincrono(texto, caminho_arquivo)

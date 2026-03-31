@@ -122,8 +122,8 @@ class OuvidorVozOlhAI:
 
         # ── SE JÁ ESTÁ EM MODO DESENHO, processar comando de desenho ──
         if self.modo_atual == "desenho" and any(c in comando for c in [
-            "desenha", "desenhar", "gera", "cria", "pinta", "padrão",
-            "mandala", "geométrico", "geometrico"
+            "desenha", "desenhe", "desenhar", "gera", "cria", "pinta", "padrão",
+            "mandala", "geométrico", "geometrico", "draw", "create", "make"
         ]):
             print(f"   ✅ Comando de desenho detectado em modo desenho")
             return f"desenho:{texto_comando}"
